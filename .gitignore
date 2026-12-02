@@ -1,0 +1,5 @@
+# Noctalia's API type definitions: fetched by tests/ensure-defs.sh, not vendored.
+noctalia.d.luau
+tests/out/
+__pycache__/
+*.pyc

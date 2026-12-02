@@ -1,0 +1,10 @@
+[Unit]
+Description=Auto-rotate wallpaper every 1 hour
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

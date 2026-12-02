@@ -1,0 +1,269 @@
+# Drift: Wallhaven wallpaper rotation, history and favorites with a thumbnail browser.
+# Everything runs inside the shell: no external binary, no daemon.
+#
+# Drive it from keybinds:
+#   noctalia msg plugin zaxx-q/drift:service all rotate
+# and open the browser with:
+#   noctalia msg panel-toggle zaxx-q/drift:browser
+id = "zaxx-q/drift"
+name = "Drift"
+version = "1.0.0"
+# 24 argv runAsync, 32 tooltips, 33 ui.scroll revealKey, 43 the surface_container and
+# outline_variant palette roles the panel draws with.
+plugin_api = 43
+author = "zaxx-q"
+license = "MIT"
+dependencies = []
+tags = ["wallpaper"]
+icon = "photo"
+description = "Wallhaven wallpapers on a timer, with history, favorites and a lightweight thumbnail browser."
+
+# ── Account ──────────────────────────────────────────────────────────────────
+
+[[setting]]
+key = "api_key"
+type = "string"
+label_key = "settings.api_key.label"
+description_key = "settings.api_key.description"
+default = ""
+
+[[setting]]
+key = "username"
+type = "string"
+label_key = "settings.username.label"
+description_key = "settings.username.description"
+default = ""
+
+# ── What to fetch ────────────────────────────────────────────────────────────
+
+[[setting]]
+key = "cat_general"
+type = "bool"
+label_key = "settings.cat_general.label"
+default = true
+
+[[setting]]
+key = "cat_anime"
+type = "bool"
+label_key = "settings.cat_anime.label"
+default = true
+
+[[setting]]
+key = "cat_people"
+type = "bool"
+label_key = "settings.cat_people.label"
+default = false
+
+[[setting]]
+key = "purity_sfw"
+type = "bool"
+label_key = "settings.purity_sfw.label"
+default = true
+
+[[setting]]
+key = "purity_sketchy"
+type = "bool"
+label_key = "settings.purity_sketchy.label"
+default = false
+
+[[setting]]
+key = "purity_nsfw"
+type = "bool"
+label_key = "settings.purity_nsfw.label"
+description_key = "settings.purity_nsfw.description"
+default = false
+
+[[setting]]
+key = "min_resolution"
+type = "string"
+label_key = "settings.min_resolution.label"
+description_key = "settings.min_resolution.description"
+default = ""
+
+[[setting]]
+key = "ratios"
+type = "string"
+label_key = "settings.ratios.label"
+description_key = "settings.ratios.description"
+default = ""
+
+[[setting]]
+key = "search_terms"
+type = "string_list"
+label_key = "settings.search_terms.label"
+description_key = "settings.search_terms.description"
+default = [
+  "landscape",
+  "nature mountains",
+  "cyberpunk city",
+  "anime scenery",
+  "dark abstract",
+  "space nebula",
+  "forest",
+  "ocean sunset",
+  "minimalist",
+  "architecture",
+  "anime",
+  "video game",
+]
+
+# ── Rotation ─────────────────────────────────────────────────────────────────
+
+[[setting]]
+key = "rotate_modes"
+type = "string_list"
+label_key = "settings.rotate_modes.label"
+description_key = "settings.rotate_modes.description"
+default = ["random", "top", "hot"]
+
+[[setting]]
+key = "rotate_collections"
+type = "string_list"
+label_key = "settings.rotate_collections.label"
+description_key = "settings.rotate_collections.description"
+default = []
+
+[[setting]]
+key = "top_range"
+type = "select"
+label_key = "settings.top_range.label"
+default = "1M"
+options = [
+  { value = "1d", label_key = "settings.top_range.options.last_day" },
+  { value = "3d", label_key = "settings.top_range.options.last_3_days" },
+  { value = "1w", label_key = "settings.top_range.options.last_week" },
+  { value = "1M", label_key = "settings.top_range.options.last_month" },
+  { value = "3M", label_key = "settings.top_range.options.last_3_months" },
+  { value = "6M", label_key = "settings.top_range.options.last_6_months" },
+  { value = "1y", label_key = "settings.top_range.options.last_year" },
+]
+
+[[setting]]
+key = "pages"
+type = "int"
+label_key = "settings.pages.label"
+description_key = "settings.pages.description"
+default = 5
+min = 1
+max = 10
+
+[[setting]]
+key = "auto_rotate"
+type = "bool"
+label_key = "settings.auto_rotate.label"
+description_key = "settings.auto_rotate.description"
+default = true
+
+[[setting]]
+key = "auto_rotate_minutes"
+type = "int"
+label_key = "settings.auto_rotate_minutes.label"
+description_key = "settings.auto_rotate_minutes.description"
+default = 60
+min = 1
+max = 1440
+visible_when = { key = "auto_rotate", values = ["true"] }
+
+[[setting]]
+key = "auto_rotate_start_delay"
+type = "int"
+label_key = "settings.auto_rotate_start_delay.label"
+description_key = "settings.auto_rotate_start_delay.description"
+default = 2
+min = 0
+max = 120
+visible_when = { key = "auto_rotate", values = ["true"] }
+
+[[setting]]
+key = "auto_rotate_jitter"
+type = "int"
+label_key = "settings.auto_rotate_jitter.label"
+description_key = "settings.auto_rotate_jitter.description"
+default = 2
+min = 0
+max = 120
+visible_when = { key = "auto_rotate", values = ["true"] }
+
+[[setting]]
+key = "apply_to"
+type = "select"
+label_key = "settings.apply_to.label"
+default = "all"
+options = [
+  { value = "all", label_key = "settings.apply_to.options.all" },
+  { value = "focused", label_key = "settings.apply_to.options.focused" },
+]
+
+# ── Storage ──────────────────────────────────────────────────────────────────
+
+[[setting]]
+key = "cache_keep"
+type = "int"
+label_key = "settings.cache_keep.label"
+description_key = "settings.cache_keep.description"
+default = 150
+min = 0
+max = 2000
+
+[[setting]]
+key = "history_keep"
+type = "int"
+label_key = "settings.history_keep.label"
+description_key = "settings.history_keep.description"
+default = 150
+min = 10
+max = 2000
+
+[[setting]]
+key = "cache_minutes"
+type = "int"
+label_key = "settings.cache_minutes.label"
+description_key = "settings.cache_minutes.description"
+default = 20
+min = 0
+max = 240
+
+[[setting]]
+key = "favorites_dir"
+type = "folder"
+label_key = "settings.favorites_dir.label"
+description_key = "settings.favorites_dir.description"
+default = ""
+
+[[setting]]
+key = "cache_dir"
+type = "folder"
+label_key = "settings.cache_dir.label"
+description_key = "settings.cache_dir.description"
+default = ""
+
+[[setting]]
+key = "notifications"
+type = "select"
+label_key = "settings.notifications.label"
+default = "all"
+options = [
+  { value = "all", label_key = "settings.notifications.options.all" },
+  { value = "errors", label_key = "settings.notifications.options.errors" },
+  { value = "off", label_key = "settings.notifications.options.off" },
+]
+
+# ── Entries ──────────────────────────────────────────────────────────────────
+
+# Headless service: does all the work and answers keybind commands.
+[[service]]
+id = "service"
+entry = "service.luau"
+
+# Thumbnail browser (Favorites and History).
+# Open it with: noctalia msg panel-toggle zaxx-q/drift:browser
+[[panel]]
+id = "browser"
+entry = "panel.luau"
+width = 920
+height = 660
+placement = "floating"
+position = "center"
+keyboard_focus = "exclusive"
+dismiss_on_outside_click = true
+capture_keys = ["up", "down", "left", "right", "return", "del"]

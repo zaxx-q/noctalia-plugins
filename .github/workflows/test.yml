@@ -1,0 +1,29 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to the versions the suites were written against.
+      - name: Install Luau and luau-lsp
+        run: |
+          mkdir -p "$HOME/luau" && cd "$HOME/luau"
+          curl -fsSL -o luau.zip https://github.com/luau-lang/luau/releases/download/0.748/luau-ubuntu.zip
+          curl -fsSL -o lsp.zip https://github.com/JohnnyMorganz/luau-lsp/releases/download/1.70.1/luau-lsp-linux-x86_64.zip
+          unzip -q luau.zip && unzip -q lsp.zip
+          chmod +x luau luau-analyze luau-lsp
+
+      - name: Static analysis and test suites
+        run: LUAU_DIR="$HOME/luau" tests/run_all.sh
+
+      - name: Mutation check (breaks the plugin on purpose; every mutation must be caught)
+        run: LUAU_DIR="$HOME/luau" tests/mutate.sh
+
+      - name: catalog.toml is in sync with the manifests
+        run: python3 scripts/update-catalog.py --check

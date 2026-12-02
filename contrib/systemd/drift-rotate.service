@@ -1,0 +1,13 @@
+# Optional: schedule Drift from systemd instead of its built-in timer.
+# If you use this, turn "Auto rotate" off in the plugin settings, or you will get both.
+[Unit]
+Description=Rotate wallpaper via Drift
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=noctalia msg plugin zaxx-q/drift:service all rotate silent
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Don't fail the timer if one rotation fails (for example, Noctalia is not running yet)
+SuccessExitStatus=1

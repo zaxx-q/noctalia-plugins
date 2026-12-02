@@ -1,0 +1,183 @@
+{
+  "err": {
+    "auth": "Wallhaven rejected the API key",
+    "bad_id": "That is not a valid Wallhaven id",
+    "collection_auth": "Collections need an API key and username in the settings",
+    "collection_missing": "No collection named {name}",
+    "download": "Could not download the wallpaper",
+    "favorite_failed": "Could not save the favorite ({reason})",
+    "favorite_missing": "That wallpaper is not in your favorites",
+    "http": "Wallhaven returned HTTP {status}",
+    "network": "Could not reach Wallhaven",
+    "no_collections": "No collections configured to rotate through",
+    "no_next": "There is no next wallpaper in the history",
+    "no_previous": "There is no previous wallpaper",
+    "none": "No new wallpapers matched your filters",
+    "not_wallhaven": "The active wallpaper is not from Wallhaven",
+    "open_failed": "Could not open the browser",
+    "rate": "Wallhaven rate limit reached, try again in a minute",
+    "timeout": "The last request took too long and was cancelled",
+    "title": "Drift"
+  },
+  "label": {
+    "collection": "Collection: {name}",
+    "external": "External",
+    "favorite": "Favorite",
+    "history": "History",
+    "hot": "Hot",
+    "id": "By id",
+    "random": "Random: {term}",
+    "top": "Top ({range})"
+  },
+  "notify": {
+    "auto_failed": "Automatic wallpaper change failed",
+    "blacklisted": "Blacklisted",
+    "blacklisted_body": "{id} will not be picked again",
+    "favorite_exists": "Already a favorite",
+    "favorite_removed": "Removed from favorites",
+    "favorited": "Saved to favorites",
+    "pruned": "Cache pruned",
+    "pruned_body": "Keeping the newest {count} wallpapers",
+    "restored": "Wallpaper restored",
+    "unblacklisted": "Removed from blacklist",
+    "updated": "Wallpaper updated",
+    "updated_body": "{label} · {id}"
+  },
+  "settings": {
+    "api_key": {
+      "description": "Optional. Needed for NSFW results and your private collections. Create one at wallhaven.cc/settings/account.",
+      "label": "API key"
+    },
+    "apply_to": {
+      "label": "Apply to",
+      "options": {
+        "all": "All outputs",
+        "focused": "Focused output only"
+      }
+    },
+    "auto_rotate": {
+      "description": "Change the wallpaper on a timer. The timer sleeps between changes, so nothing runs in the background while you wait. Turn it off if you schedule rotations yourself.",
+      "label": "Auto rotate"
+    },
+    "auto_rotate_jitter": {
+      "description": "Each automatic change waits up to this long extra, picked at random. 0 for none.",
+      "label": "Random extra delay (minutes)"
+    },
+    "auto_rotate_minutes": {
+      "description": "Time since the wallpaper last changed. A wallpaper you pick yourself restarts the countdown.",
+      "label": "Change every (minutes)"
+    },
+    "auto_rotate_start_delay": {
+      "description": "Delay before the first automatic change after Noctalia starts. 0 skips it, so the first change comes after a full interval.",
+      "label": "First change after start (minutes)"
+    },
+    "cache_dir": {
+      "description": "Empty uses ~/.cache/drift. Wallpapers and thumbnails are stored here.",
+      "label": "Cache folder"
+    },
+    "cache_keep": {
+      "description": "The newest N downloads are kept; older ones are deleted. 0 keeps everything.",
+      "label": "Wallpapers to keep in cache"
+    },
+    "cache_minutes": {
+      "description": "How long a fetched page of results is reused before asking Wallhaven again. 0 always asks.",
+      "label": "Search cache (minutes)"
+    },
+    "cat_anime": {
+      "label": "Category: Anime"
+    },
+    "cat_general": {
+      "label": "Category: General"
+    },
+    "cat_people": {
+      "label": "Category: People"
+    },
+    "favorites_dir": {
+      "description": "Empty uses ~/.local/share/drift/favorites. Favorites are plain image files named wallhaven-<id>.<ext>.",
+      "label": "Favorites folder"
+    },
+    "history_keep": {
+      "description": "How many wallpapers the history remembers.",
+      "label": "History length"
+    },
+    "min_resolution": {
+      "description": "For example 2560x1440. Leave empty for no minimum.",
+      "label": "Minimum resolution"
+    },
+    "notifications": {
+      "label": "Notifications",
+      "options": {
+        "all": "All",
+        "errors": "Errors only",
+        "off": "Off"
+      }
+    },
+    "pages": {
+      "description": "Top, hot and collection rotations pick a random page among the first N, so results vary.",
+      "label": "Pages to draw from"
+    },
+    "purity_nsfw": {
+      "description": "Requires an API key; ignored without one.",
+      "label": "Purity: NSFW"
+    },
+    "purity_sfw": {
+      "label": "Purity: SFW"
+    },
+    "purity_sketchy": {
+      "label": "Purity: Sketchy"
+    },
+    "ratios": {
+      "description": "Comma separated, for example 16x9,21x9. Leave empty for any.",
+      "label": "Aspect ratios"
+    },
+    "rotate_collections": {
+      "description": "Names of your Wallhaven collections. Needs the API key and username.",
+      "label": "Collections to rotate"
+    },
+    "rotate_modes": {
+      "description": "Rotation cycles through these in order: random, top, hot, collection. Repeat a mode to make it more frequent.",
+      "label": "Rotate modes"
+    },
+    "search_terms": {
+      "description": "Random mode picks one of these each time. Leave empty to use the built-in list.",
+      "label": "Search terms"
+    },
+    "top_range": {
+      "label": "Top list range",
+      "options": {
+        "last_3_days": "Last 3 days",
+        "last_3_months": "Last 3 months",
+        "last_6_months": "Last 6 months",
+        "last_day": "Last day",
+        "last_month": "Last month",
+        "last_week": "Last week",
+        "last_year": "Last year"
+      }
+    },
+    "username": {
+      "description": "Needed to rotate through your own collections.",
+      "label": "Wallhaven username"
+    }
+  },
+  "ui": {
+    "blacklist": "Never show again",
+    "confirm_remove": "Click again to delete",
+    "empty_favorites": "No favorites yet. Use the favorite keybind, or the heart on a history item.",
+    "empty_history": "Nothing in the history yet. Rotate a wallpaper to start.",
+    "favorite": "Add to favorites",
+    "hint": "Arrows move · Enter applies · Del removes a favorite",
+    "history_unlabelled": "Wallpaper",
+    "next_page": "Next page",
+    "next_wallpaper": "Next wallpaper",
+    "no_matches": "Nothing matches that filter.",
+    "open_page": "Open on Wallhaven",
+    "page": "Page {page} of {pages} · {count} items",
+    "prev_page": "Previous page",
+    "remove": "Delete this favorite",
+    "search": "Filter by id or label",
+    "service_missing": "The Drift service is not running. Enable the plugin and try again.",
+    "tab_favorites": "Favorites ({count})",
+    "tab_history": "History ({count})",
+    "unfavorite": "Remove from favorites"
+  }
+}
