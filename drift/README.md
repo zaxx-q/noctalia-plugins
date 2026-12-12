@@ -62,47 +62,53 @@ Both are cheap, so choose on convenience. If you prefer systemd, turn Auto rotat
 
 ### Commands
 
-Every command is sent to the service:
+Every command goes to the service:
 
 ```sh
 noctalia msg plugin zaxx-q/drift:service all <command> [argument]
 ```
 
-| Command | What it does |
-| --- | --- |
-| `rotate` | Next wallpaper. After stepping back it first walks forward through history, otherwise it fetches a new one, cycling through the rotate modes. |
-| `rotate silent` | The same without notifications, for timers and scripts. |
-| `previous` / `next` | Move back and forward through history. |
-| `random [term]` | A random wallpaper, optionally for a search term. |
-| `hot` | A wallpaper from the hot list. |
-| `top [range]` | A wallpaper from the top list. Range is one of `1d 3d 1w 1M 3M 6M 1y`. |
-| `collection [name]` | A wallpaper from one of your collections (needs an API key and username). |
-| `id <id or URL>` | Apply a specific wallpaper, for example `94x38z` or `https://wallhaven.cc/w/94x38z`. |
-| `favorite [id]` | Save the active wallpaper (or the given id) to favorites. |
-| `favorite-toggle [id]` | Save it, or remove it if it is already a favorite. |
-| `unfavorite [id]` | Remove it from favorites. |
-| `open [id]` | Open the wallpaper's Wallhaven page in your browser. |
-| `blacklist [id]` | Never pick this wallpaper again. Without an id it blacklists the active one and rotates away. |
-| `unblacklist <id>` | Take an id off the blacklist. |
-| `prune` | Trim the download cache to the configured size now. |
+| Command | Argument | What it does |
+| --- | --- | --- |
+| `rotate` | `silent` (optional) | Next wallpaper. After stepping back it first walks forward through history, otherwise it fetches a new one, cycling through the rotate modes. `silent` skips notifications, for timers and scripts. |
+| `previous`, `prev` | | Go back one step in history. |
+| `next` | | Go forward one step in history. Does not fetch anything new. |
+| `random` | search term (optional) | A random wallpaper, for the term if given, otherwise one from your search terms. |
+| `hot` | | A wallpaper from the hot list. |
+| `top` | range (optional) | A wallpaper from the top list. Range is one of `1d 3d 1w 1M 3M 6M 1y`, default from the settings. |
+| `collection` | name (optional) | A wallpaper from one of your collections: the one named, or one of the collections to rotate. Needs an API key and username. |
+| `id` | id or Wallhaven URL | Apply a specific wallpaper, for example `94x38z` or `https://wallhaven.cc/w/94x38z`. |
+| `favorite` | id or URL (optional) | Save the active wallpaper (or the given one) to favorites. Does nothing if it is already saved. |
+| `favorite-toggle` | id or URL (optional) | Save it, or remove it if it is already a favorite. Removing deletes the file. |
+| `unfavorite` | id or URL (optional) | Remove it from favorites. |
+| `open` | id or URL (optional) | Open the wallpaper's Wallhaven page in your web browser. |
+| `blacklist` | id or URL (optional) | Never pick this wallpaper again. With no argument it blacklists the active one and rotates away from it. |
+| `unblacklist` | id or URL (optional) | Lift a ban. With no argument it undoes the most recent one, so every press takes back one more. |
+| `prune` | | Trim the download cache to the configured size now. |
+| `apply-history` | index | Restore a history entry by position, oldest first. The browser uses this. |
+| `apply-favorite` | id | Apply a favorite by id. The browser uses this. |
 
-Open the browser panel with:
+The browser is a panel, so the shell's own panel commands handle it:
 
 ```sh
-noctalia msg panel-toggle zaxx-q/drift:browser
+noctalia msg panel-toggle zaxx-q/drift:browser     # open or close
+noctalia msg panel-open zaxx-q/drift:browser       # open only
+noctalia msg panel-close zaxx-q/drift:browser      # close only
 ```
 
-### niri keybinds
+The panel and the service also talk through two in-shell state keys, `drift.cmd` and `drift.status`. They are an internal detail, not an interface.
 
-```kdl
-Mod+BackSlash             hotkey-overlay-title="Next wallpaper (rotate mode)" repeat=false cooldown-ms=300 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "rotate"; }
-Mod+Shift+BackSlash       hotkey-overlay-title="Restore previous wallpaper" repeat=false cooldown-ms=200 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "previous"; }
-Mod+Ctrl+BackSlash        hotkey-overlay-title="Save current wallpaper as favorite" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "favorite"; }
-Mod+Ctrl+Shift+BackSlash  hotkey-overlay-title="Browse favorite wallpapers" repeat=false { spawn "noctalia" "msg" "panel-toggle" "zaxx-q/drift:browser"; }
-Mod+Alt+BackSlash         hotkey-overlay-title="Hot wallpaper" repeat=false cooldown-ms=500 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "hot"; }
-Mod+Alt+Shift+BackSlash   hotkey-overlay-title="Top wallpaper" repeat=false cooldown-ms=500 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "top"; }
-Mod+Ctrl+Alt+BackSlash    hotkey-overlay-title="Open current wallpaper on Wallhaven" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "open"; }
-```
+### Keybinds
+
+The binds in `contrib/niri-drift-binds.kdl` (in the repository) put everything on one key as a grid. Shift always means the opposite:
+
+| | plain | with Shift |
+| --- | --- | --- |
+| `Mod` | next wallpaper | previous wallpaper |
+| `Mod+Ctrl` | favorite | never show again, and move on |
+| `Mod+Alt` | browse favorites and history | open on Wallhaven |
+
+Two choices behind it. The favorite key saves and never removes, so a stray press cannot delete a file (removing is in the browser, which asks first). The ban sits on the hardest chord on purpose, and it is easy to take back with `unblacklist`. `hot`, `top`, `random`, `collection` and `id` are used rarely enough that typing them beats a bind; the rotate modes already cycle through the lists.
 
 ### The browser
 
@@ -110,12 +116,16 @@ Two tabs: **Favorites** and **History** (newest first, the active one is marked)
 
 | Key | Action |
 | --- | --- |
-| Arrow keys | Move the cursor, across rows and pages |
+| Arrow keys | Move the cursor. Up and Down jump a row, and moving past the edge of a page turns it. |
+| Tab, Shift+Tab | Next or previous wallpaper, wrapping around at the ends |
+| Page Up, Page Down | Previous or next page |
+| Home, End | First or last wallpaper |
+| Ctrl+Tab | Switch between Favorites and History |
 | Enter | Apply the selected wallpaper and close |
 | Delete | Remove the selected favorite (press twice to confirm) |
 | Typing | Filter by id or label |
 
-Arrow keys are used for navigation, so they do not move the caret in the filter box.
+The panel claims these keys, so they do not edit text in the filter box (typing and Backspace still do). On the plugin API levels this plugin supports, holding a key does not repeat, so use Page Up and Page Down or Home and End to cover a long list.
 
 ## Settings
 

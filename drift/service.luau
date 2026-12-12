@@ -40,6 +40,7 @@ local lastMessage = ""
 local applyCount = 0
 local nextAutoAt = 0 -- unix seconds of the next automatic change, 0 when none is scheduled
 local armedMinutes = 0 -- the auto-rotate interval nextAutoAt was computed from
+local lastWakeMs = 1000 -- last interval given to the host; its own default until we set one
 local autoAttempts = 0 -- consecutive failed automatic changes
 local startedAt = os.time()
 local lastNonce = ""
@@ -113,6 +114,12 @@ local function armTimer()
     -- +500 ms so the wake lands just after the (whole-second) due time, not just before.
     waitMs = math.min(WAKE_CAP_MS, math.max(1000, (nextAutoAt - os.time()) * 1000 + 500))
   end
+  -- The host restarts its timer only when the interval value changes. Setting the same value
+  -- again would leave the old countdown running, so nudge it by a millisecond to force a restart.
+  if waitMs == lastWakeMs then
+    waitMs += 1
+  end
+  lastWakeMs = waitMs
   noctalia.setUpdateInterval(waitMs)
 end
 
@@ -819,11 +826,22 @@ local function cmdBlacklist(arg)
   end
 end
 
+-- With an id (or Wallhaven URL) it lifts that ban. With nothing it undoes the most recent
+-- one, so a ban bound to a single key can be taken back with a single key.
 local function cmdUnblacklist(arg)
-  local id = Util.parseIdArg(arg)
-  if id == nil then
-    warn(tr("err.bad_id"))
-    return
+  local id = nil
+  if arg ~= nil then
+    id = Util.parseIdArg(arg)
+    if id == nil then
+      warn(tr("err.bad_id"))
+      return
+    end
+  else
+    id = blacklist[#blacklist]
+    if id == nil then
+      warn(tr("err.blacklist_empty"))
+      return
+    end
   end
   local kept = {}
   for _, existing in ipairs(blacklist) do

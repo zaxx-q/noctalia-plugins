@@ -22,7 +22,6 @@ function T.reset()
   T.tickDueMs = nil
   T.ticks = 0
   T.intervalCalls = 0
-  T.keepPhase = false
   T.commands = {}
   T.available = {}
   T.notes = {}
@@ -69,13 +68,11 @@ function T.advance(seconds)
       T.ms = due
     end
     T.ticks += 1
-    local before = T.intervalCalls
+    local dueBefore = T.tickDueMs
     update()
     T.flush()
-    if T.intervalCalls == before then
-      T.tickDueMs = due + T.interval -- unchanged interval: the timer simply repeats
-    elseif T.keepPhase then
-      T.tickDueMs = due + T.interval -- new period starts after the tick that was pending
+    if T.tickDueMs == dueBefore then
+      T.tickDueMs = due + T.interval -- the interval did not change: the timer simply repeats
     end
   end
   if target > T.ms then
@@ -412,14 +409,21 @@ end
 noctalia.getConfig = function(key)
   return T.config[key]
 end
--- The host calls update() every `interval` ms. It is not documented whether changing
--- the interval restarts the countdown, so both are modelled: by default it restarts;
--- with T.keepPhase the pending tick keeps its old time and only later ticks use the new one.
+-- Modelled on the host (src/scripting/plugin_service_host.cpp): a service's update timer
+-- starts at 1000 ms when the service is created, before its script has run; a script that
+-- asks for a different interval restarts the countdown with the new period; asking for the
+-- value it already has changes nothing, so the old countdown keeps its phase.
+function T.hostStartService()
+  T.interval = 1000
+  T.tickDueMs = T.ms + 1000
+end
+
 noctalia.setUpdateInterval = function(ms)
   T.intervalCalls += 1
-  T.interval = math.max(16, ms)
-  if not (T.keepPhase and T.tickDueMs ~= nil) then
-    T.tickDueMs = T.ms + T.interval
+  local nextMs = math.max(16, ms)
+  if nextMs ~= T.interval then
+    T.interval = nextMs
+    T.tickDueMs = T.ms + nextMs
   end
 end
 noctalia.commandExists = function(name)

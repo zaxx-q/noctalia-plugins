@@ -33,10 +33,26 @@ vendored; set `NOCTALIA_DEFS_URL` to use another copy).
 - `panel_test.luau`: only thumbnails ever reach `ui.image`, lazy loading by page, both local
   fallbacks, keyboard navigation, search, confirm-to-delete, the History tab, live updates.
 - `test_catalog.py`: the catalog generator, including git timestamps and drift detection.
+- `test_manifest.py`: declared and handled key chords agree, and use spellings the host accepts.
+- `test_docs.py`: the README and the niri keybinds describe the commands the service really has.
 
 `ui.*` calls in the fake host are checked against the prop names in `noctalia.d.luau`, because the
 real host silently ignores a misspelled prop. `mutate.sh` then proves the suites would notice if each
 behaviour above were broken.
+
+### Keep the fake host honest
+
+A fake host can only be as right as its author's reading of the real one. The first version passed
+`onKey` the string `"true"`, copied from a typedef comment about a different kind of handler; the
+real host passes a boolean, so the keyboard was dead while every test passed. The fake now follows
+the host's source, and the places where that matters are marked in `mock.luau`:
+
+- hooks are called with the real argument types (`onKey(chord, pressed, repeated)`, `onIpc(event, payload)`
+  with `""` for no payload);
+- a service's update timer starts at 1000 ms and restarts only when the interval value changes;
+- `test_manifest.py` checks that the chords declared in `plugin.toml` are exactly the ones `onKey` handles;
+- `host-checks/run.sh` compiles Noctalia's own chord parser and runs the declared chords through it
+  (needs a Noctalia source checkout). Run it whenever `capture_keys` changes.
 
 ## Not covered
 

@@ -455,33 +455,59 @@ noctalia.state.watch(STATUS_KEY, function(value)
   render()
 end)
 
--- Arrow keys move the cursor (crossing pages), Return applies it, Delete asks to remove
--- a favorite and a second Delete confirms. Only keys declared in capture_keys arrive.
-function onKey(chord, pressed)
-  if pressed ~= "true" or not isOpen then
+-- The host calls onKey(chord, pressed, repeated) with real booleans. (The string "true"
+-- is what ui.* element handlers receive, not this hook, so both are accepted.) A held key
+-- also arrives as a release, and on plugin API 57+ as repeats; navigation only acts on
+-- presses. Only chords declared in capture_keys ever arrive, spelled as in the manifest.
+local function isPress(pressed)
+  return pressed == true or pressed == "true"
+end
+
+local STEPS = { left = -1, right = 1, up = -COLUMNS, down = COLUMNS }
+
+-- Arrows move the cursor (up/down by a row, crossing pages), Tab and Shift+Tab step
+-- through the wallpapers and wrap, Page Up/Down jump a page, Home/End the ends,
+-- Ctrl+Tab switches between Favorites and History, Enter applies, and Delete asks to
+-- remove a favorite (a second Delete confirms).
+function onKey(chord, pressed, _repeated)
+  if not isPress(pressed) or not isOpen then
+    return
+  end
+  if chord == "ctrl+tab" or chord == "ctrl+shift+iso_left_tab" then
+    setTab(tab == "favorites" and "history" or "favorites")
     return
   end
   local items = buildItems()
-  if #items == 0 then
+  local count = #items
+  if count == 0 then
     return
   end
-  local step = 0
-  if chord == "left" then
-    step = -1
-  elseif chord == "right" then
-    step = 1
-  elseif chord == "up" then
-    step = -COLUMNS
-  elseif chord == "down" then
-    step = COLUMNS
-  end
-  if step ~= 0 then
-    cursor = math.max(1, math.min(#items, cursor + step))
-    confirmId = nil
-    render()
-  elseif chord == "return" then
+  local step = STEPS[chord]
+  if step ~= nil then
+    cursor = math.max(1, math.min(count, cursor + step))
+  elseif chord == "tab" then
+    cursor = cursor % count + 1
+  elseif chord == "shift+iso_left_tab" then
+    cursor = (cursor - 2) % count + 1
+  elseif chord == "page_down" then
+    cursor = math.min(count, cursor + PAGE_SIZE)
+  elseif chord == "page_up" then
+    cursor = math.max(1, cursor - PAGE_SIZE)
+  elseif chord == "home" then
+    cursor = 1
+  elseif chord == "end" then
+    cursor = count
+  elseif chord == "return" or chord == "kp_enter" then
     applyItem(items[cursor])
-  elseif chord == "del" and tab == "favorites" and query == "" then
-    removeFavorite(items[cursor].id)
+    return
+  elseif chord == "del" then
+    if tab == "favorites" and query == "" then
+      removeFavorite(items[cursor].id)
+    end
+    return
+  else
+    return
   end
+  confirmId = nil
+  render()
 end

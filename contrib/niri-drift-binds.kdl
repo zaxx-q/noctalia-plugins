@@ -1,16 +1,38 @@
-// niri keybinds for Drift. Paste into your config.kdl (inside the `binds { }` block).
+// niri keybinds for Drift. Paste inside `binds { }`, replacing the old wallpaper block.
+//
+// Everything lives on the BackSlash key, as one grid. Shift always means "the opposite":
+//
+//                  plain                         + Shift
+//   Mod            next wallpaper                previous wallpaper
+//   Mod+Ctrl       favorite (keep it)            never show again (and move on)
+//   Mod+Alt        browse favorites + history    open on Wallhaven (in your web browser)
+//
 // Service commands:  noctalia msg plugin zaxx-q/drift:service all <command> [argument]
 // Browser panel:     noctalia msg panel-toggle zaxx-q/drift:browser
-    Mod+BackSlash             hotkey-overlay-title="Next wallpaper (rotate mode)" repeat=false cooldown-ms=300 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "rotate"; }
-    Mod+Shift+BackSlash       hotkey-overlay-title="Restore previous wallpaper" repeat=false cooldown-ms=200 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "previous"; }
-    Mod+Ctrl+BackSlash        hotkey-overlay-title="Save current wallpaper as favorite" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "favorite"; }
-    Mod+Ctrl+Shift+BackSlash  hotkey-overlay-title="Browse favorite wallpapers" repeat=false { spawn "noctalia" "msg" "panel-toggle" "zaxx-q/drift:browser"; }
-    Mod+Alt+BackSlash         hotkey-overlay-title="Hot wallpaper" repeat=false cooldown-ms=500 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "hot"; }
-    Mod+Alt+Shift+BackSlash   hotkey-overlay-title="Top wallpaper" repeat=false cooldown-ms=500 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "top"; }
-    Mod+Ctrl+Alt+BackSlash    hotkey-overlay-title="Open current wallpaper on Wallhaven" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "open"; }
+//
+// Automatic rotation is built into the plugin (Settings, Auto rotate), so no timer is needed.
 
-// Not bound above; add them to whichever keys you like:
-//   ... "all" "blacklist"         never show this wallpaper again, and rotate away from it
-//   ... "all" "next"              step forward in history
-//   ... "all" "favorite-toggle"   save or unsave the current wallpaper
-// Automatic rotation is built in (on by default), so no timer is needed for it.
+    Mod+BackSlash             hotkey-overlay-title="Wallpaper: next" repeat=false cooldown-ms=300 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "rotate"; }
+    Mod+Shift+BackSlash       hotkey-overlay-title="Wallpaper: previous" repeat=false cooldown-ms=200 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "previous"; }
+
+    Mod+Ctrl+BackSlash        hotkey-overlay-title="Wallpaper: favorite" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "favorite"; }
+    Mod+Ctrl+Shift+BackSlash  hotkey-overlay-title="Wallpaper: never show again" repeat=false cooldown-ms=300 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "blacklist"; }
+
+    Mod+Alt+BackSlash         hotkey-overlay-title="Wallpaper: browse favorites and history" repeat=false { spawn "noctalia" "msg" "panel-toggle" "zaxx-q/drift:browser"; }
+    Mod+Alt+Shift+BackSlash   hotkey-overlay-title="Wallpaper: open on Wallhaven" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "open"; }
+
+// ── Optional ─────────────────────────────────────────────────────────────────
+// Mod+Ctrl+Wheel is free in your config. Flick through wallpapers with the mouse wheel:
+//
+//  Mod+Ctrl+WheelScrollDown  hotkey-overlay-title="Wallpaper: next (wheel)" cooldown-ms=400 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "rotate"; }
+//  Mod+Ctrl+WheelScrollUp    hotkey-overlay-title="Wallpaper: previous (wheel)" cooldown-ms=400 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "previous"; }
+//
+// Take back the last "never show again" (every press undoes one more):
+//
+//  Mod+Ctrl+Alt+BackSlash    hotkey-overlay-title="Wallpaper: undo never show again" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "unblacklist"; }
+//
+// Everything else is better typed than bound (try them from a terminal):
+//   ... "all" "hot"                    from the hot list          ("top 1w" for the top list)
+//   ... "all" "random" "neon city"     a search term              ("collection Art" for a collection)
+//   ... "all" "id" "94x38z"            a specific wallpaper, by id or wallhaven.cc URL
+//   ... "all" "favorite-toggle"        save, or remove if already saved (removing deletes the file)

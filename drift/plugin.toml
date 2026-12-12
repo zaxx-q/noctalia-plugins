@@ -7,7 +7,7 @@
 #   noctalia msg panel-toggle zaxx-q/drift:browser
 id = "zaxx-q/drift"
 name = "Drift"
-version = "1.0.0"
+version = "1.1.0"
 # 24 argv runAsync, 32 tooltips, 33 ui.scroll revealKey, 43 the surface_container and
 # outline_variant palette roles the panel draws with.
 plugin_api = 43
@@ -266,4 +266,12 @@ placement = "floating"
 position = "center"
 keyboard_focus = "exclusive"
 dismiss_on_outside_click = true
-capture_keys = ["up", "down", "left", "right", "return", "del"]
+# Spelled the way the host parses and matches them: Shift+Tab arrives as ISO_Left_Tab with
+# Shift, and Ctrl+Tab / Ctrl+Shift+Tab are Noctalia's own "next/previous category" chords.
+capture_keys = [
+  "up", "down", "left", "right",
+  "tab", "shift+iso_left_tab",
+  "page_up", "page_down", "home", "end",
+  "ctrl+tab", "ctrl+shift+iso_left_tab",
+  "return", "kp_enter", "del",
+]

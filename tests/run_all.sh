@@ -16,3 +16,5 @@ echo "clean"
 cd tests
 python3 bundle.py unit_test.luau service_test.luau panel_test.luau
 python3 test_catalog.py 2>&1 | tail -4
+python3 test_manifest.py 2>&1 | tail -4
+python3 test_docs.py 2>&1 | tail -4

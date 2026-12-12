@@ -83,7 +83,9 @@ end
 T.module = function(name) return __makeRequire()(name) end
 """)
     for entry in ("service", "panel"):
-        parts.append("function T.load_%s()\n  local __require = __makeRequire()\n%s\nend\n" % (entry, rewrite(read(entry + ".luau"), entry + ".luau")))
+        # A service's update timer exists before its script runs (see mock.luau).
+        prelude = "  T.hostStartService()\n" if entry == "service" else ""
+        parts.append("function T.load_%s()\n%s  local __require = __makeRequire()\n%s\nend\n" % (entry, prelude, rewrite(read(entry + ".luau"), entry + ".luau")))
     parts.append(open(test_path).read())
     return "\n".join(parts)
 

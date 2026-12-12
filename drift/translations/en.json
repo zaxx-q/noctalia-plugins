@@ -2,6 +2,7 @@
   "err": {
     "auth": "Wallhaven rejected the API key",
     "bad_id": "That is not a valid Wallhaven id",
+    "blacklist_empty": "There is nothing on the blacklist",
     "collection_auth": "Collections need an API key and username in the settings",
     "collection_missing": "No collection named {name}",
     "download": "Could not download the wallpaper",
@@ -165,7 +166,7 @@
     "empty_favorites": "No favorites yet. Use the favorite keybind, or the heart on a history item.",
     "empty_history": "Nothing in the history yet. Rotate a wallpaper to start.",
     "favorite": "Add to favorites",
-    "hint": "Arrows move · Enter applies · Del removes a favorite",
+    "hint": "Arrows or Tab move · Enter applies · Ctrl+Tab switches tab · Del removes",
     "history_unlabelled": "Wallpaper",
     "next_page": "Next page",
     "next_wallpaper": "Next wallpaper",
