@@ -12,7 +12,8 @@ trap 'rm -f "$settings"' EXIT
 printf '{}\n' > "$settings"
 echo "== static analysis"
 if ! out=$("$LUAU_DIR/luau-lsp" analyze --definitions=noctalia.d.luau --settings="$settings" \
-  drift/service.luau drift/panel.luau drift/lib/*.luau 2>&1); then
+  drift/service.luau drift/panel.luau drift/lib/*.luau \
+  breathing/*.luau breathing/lib/*.luau hand_mirror/*.luau 2>&1); then
   printf '%s\n' "$out" >&2
   exit 1
 fi
@@ -24,4 +25,6 @@ fi
 echo "clean"
 cd tests
 python3 bundle.py unit_test.luau service_test.luau panel_test.luau
+PLUGIN_DIR=../breathing python3 bundle.py breathing_test.luau
+PLUGIN_DIR=../hand_mirror python3 bundle.py mirror_test.luau
 python3 -m unittest discover -v

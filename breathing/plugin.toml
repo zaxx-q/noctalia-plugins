@@ -1,0 +1,42 @@
+id = "zaxx-q/breathing"
+name = "Breathing"
+version = "1.0.0"
+plugin_api = 43
+author = "zaxx-q"
+license = "MIT"
+dependencies = []
+tags = ["timer", "utility"]
+icon = "wind"
+description = "Follow six breathing rhythms with an animated guide and optional chimes."
+
+[[setting]]
+key = "minutes"
+type = "int"
+label_key = "settings.minutes"
+default = 5
+min = 1
+max = 30
+
+[[setting]]
+key = "chimes"
+type = "bool"
+label_key = "settings.chimes"
+default = true
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 408
+height = 444
+placement = "attached"
+position = "auto"
+open_near_click = true
+capture_keys = ["space", "r"]
+
+[[service]]
+id = "service"
+entry = "service.luau"

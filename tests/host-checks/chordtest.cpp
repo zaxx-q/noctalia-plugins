@@ -14,6 +14,7 @@ int main(int argc, char** argv) {
   std::vector<std::string> specs(argv + 1, argv + argc);
   struct Event { const char* label; std::uint32_t sym; std::uint32_t mods; };
   const std::vector<Event> events = {
+      {"Space", XKB_KEY_space, 0}, {"R", XKB_KEY_r, 0},
       {"Up", XKB_KEY_Up, 0}, {"Down", XKB_KEY_Down, 0}, {"Left", XKB_KEY_Left, 0}, {"Right", XKB_KEY_Right, 0},
       {"Tab", XKB_KEY_Tab, 0},
       {"Shift+Tab (ISO_Left_Tab, Shift)", XKB_KEY_ISO_Left_Tab, KeyMod::Shift},

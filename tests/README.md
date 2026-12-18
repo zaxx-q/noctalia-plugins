@@ -1,6 +1,6 @@
-# Drift tests
+# Plugin tests
 
-The plugin cannot be run outside Noctalia, so these tests run its real code against a fake host
+The Luau suites run each plugin’s real code against a fake host
 (`mock.luau`): a virtual filesystem, scripted Wallhaven responses, queued async callbacks, a state
 bus, UI-tree capture and a model of the host's `update()` timer. `bundle.py` assembles plugin + fake
 host + one suite into a single Luau chunk, because the plain Luau CLI cannot resolve
@@ -17,12 +17,20 @@ Python 3.11+ is needed for the bundler and the catalog tests. `noctalia.d.luau`,
 type definitions, is fetched into the repository root on first run by `ensure-defs.sh` (it is not
 vendored; set `NOCTALIA_DEFS_URL` to use another copy).
 
+Install Pillow 9.1+ for the Hand Mirror Python tests. They use a local Unix socket and synthetic frames without opening a camera. CI installs Pillow.
+
 ## Run
 
     LUAU_DIR=~/luau tests/run_all.sh     # static analysis, then every suite
     LUAU_DIR=~/luau tests/mutate.sh      # breaks the plugin on purpose; every mutation must be caught
 
 ## What is covered
+
+- `breathing_test.luau` checks phase timing, complete cycles, IPC, cues and panel/bar controls.
+- `mirror_test.luau` checks camera selection, countdown, review, failures and cleanup.
+- `test_mirror.py` checks the Python helper’s shared memory, snapshot and disconnect behavior.
+
+### Drift
 
 - `unit_test.luau`: ids and paths, config validation, URL building, history model, favorites, the
   thumbnail queue (cap, de-duplication, back-off, stuck-transfer reclaim).
@@ -52,7 +60,7 @@ the host's source, and the places where that matters are marked in `mock.luau`:
 - a service's update timer starts at 1000 ms and restarts only when the interval value changes;
 - `test_manifest.py` checks that the chords declared in `plugin.toml` are exactly the ones `onKey` handles;
 - `host-checks/run.sh` compiles Noctalia's own chord parser and runs the declared chords through it
-  (needs a Noctalia source checkout). Run it whenever `capture_keys` changes.
+  (needs a Noctalia source checkout). Run it whenever `capture_keys` changes. Pass `breathing/plugin.toml` for Breathing. The default is Drift.
 
 ## Not covered
 

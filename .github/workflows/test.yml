@@ -19,6 +19,9 @@ jobs:
           unzip -q luau.zip && unzip -q lsp.zip
           chmod +x luau luau-analyze luau-lsp
 
+      - name: Install Hand Mirror test dependency
+        run: python3 -m pip install Pillow
+
       - name: Static analysis and test suites
         run: LUAU_DIR="$HOME/luau" tests/run_all.sh
 

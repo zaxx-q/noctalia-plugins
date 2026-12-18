@@ -6,14 +6,21 @@ Personal plugin source for [Noctalia](https://noctalia.dev) v5, by zaxx-q. Add t
 
 | Plugin | Id | What it does |
 | --- | --- | --- |
+| [Breathing](breathing/README.md) | `zaxx-q/breathing` | Six guided breathing rhythms, a visual timer and optional chimes. |
 | [Drift](drift/README.md) | `zaxx-q/drift` | Wallhaven wallpapers on a timer, with browser-style history, favorites and a lightweight thumbnail browser. |
+| [Hand Mirror](hand_mirror/README.md) | `zaxx-q/hand_mirror` | Live camera check with digital zoom and timed PNG snapshots. |
 
 ## Install
 
 ```sh
 noctalia msg plugins source add zaxx-q git https://github.com/zaxx-q/noctalia-plugins
+# Enable the plugins you want
+noctalia msg plugins enable zaxx-q/breathing
 noctalia msg plugins enable zaxx-q/drift
+noctalia msg plugins enable zaxx-q/hand_mirror
 ```
+
+Hand Mirror needs Python 3 with Pillow and FFmpeg. Install wl-clipboard for Copy. See the [camera setup](hand_mirror/README.md).
 
 Noctalia refreshes git sources at startup and every 6 hours when plugin auto-update covers all sources, not just the official ones (Settings, Plugins). To pull a change immediately:
 
@@ -43,7 +50,9 @@ LUAU_DIR=~/luau tests/mutate.sh      # breaks the plugin on purpose; every mutat
 
 ```
 catalog.toml          index Noctalia reads to list this source (generated)
-drift/                one directory per plugin, named after the id suffix
+breathing/            guided timer, panel, bar widget and sounds
+hand_mirror/          camera panel, bar widget and Python helper
+drift/                wallpaper plugin
   plugin.toml         manifest: entries and settings
   service.luau        commands, history, favorites, timer
   panel.luau          the thumbnail browser

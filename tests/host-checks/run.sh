@@ -9,7 +9,7 @@
 set -e
 : "${NOCTALIA_SRC:?set NOCTALIA_SRC to a Noctalia source checkout}"
 here="$(cd "$(dirname "$0")" && pwd)"
-plugin="$here/../../drift/plugin.toml"
+plugin="${1:-$here/../../drift/plugin.toml}"
 chords=$(python3 - "$plugin" <<'PY'
 import sys, tomllib
 with open(sys.argv[1], "rb") as f:

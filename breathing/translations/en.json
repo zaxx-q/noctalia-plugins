@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "minutes": "Default duration in minutes",
+    "chimes": "Play a chime on inhale and exhale"
+  },
+  "title": "Breathing",
+  "deep": "Deep breathing",
+  "478": "4-7-8 breathing",
+  "box": "Box breathing",
+  "equal": "Equal breathing",
+  "resonance": "Resonance",
+  "alternate": "Alternate nostril",
+  "inhale": "Breathe in",
+  "hold": "Hold",
+  "exhale": "Breathe out",
+  "rest": "Rest",
+  "left": "Left nostril",
+  "right": "Right nostril",
+  "paused": "Paused",
+  "start": "Start",
+  "stop": "Stop",
+  "pause": "Pause",
+  "resume": "Resume",
+  "finished": "Session complete",
+  "order": "Inhale · Hold · Exhale · Rest  (seconds)",
+  "duration": "Duration in minutes",
+  "summary": "{count} cycles · {time}",
+  "cycle": "Cycle {current} of {total}",
+  "hint": "Space to pause or resume  ·  R to stop",
+  "bar": "{name} · {phase}",
+  "usage": "Use start with a rhythm and 1–30 minutes, pause, resume, toggle or stop."
+}

@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "mirror": "Mirror the preview and snapshots",
+    "directory": "Snapshot folder"
+  },
+  "title": "Hand Mirror",
+  "starting": "Connecting to camera…",
+  "mirror": "Flip horizontally",
+  "reset": "Reset zoom",
+  "capture": "Snapshot",
+  "cancel": "Cancel ({seconds}s)",
+  "instant": "Now",
+  "save": "Save",
+  "copy": "Copy",
+  "discard": "Discard",
+  "review": "Review snapshot",
+  "retry": "Retry",
+  "zoom": "Scroll to zoom · Drag to pan",
+  "error": {
+    "camera": "Camera unavailable. Check permissions or close other camera apps.",
+    "missing": "No camera found. Connect a camera and retry.",
+    "choose": "Choose a camera. Your previous camera is unavailable.",
+    "runtime": "Cannot create a private camera session.",
+    "dependencies": "Install Python 3 and FFmpeg to use Hand Mirror.",
+    "pillow": "Install Pillow for Python 3 and retry.",
+    "save": "Could not save. Check the snapshot folder.",
+    "copy": "Could not copy the snapshot.",
+    "clipboard": "Install wl-copy to copy snapshots."
+  }
+}

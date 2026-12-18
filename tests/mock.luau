@@ -43,6 +43,11 @@ function T.reset()
   onOpen = nil
   onClose = nil
   onKey = nil
+  onExit = nil
+  onFrameTick = nil
+  T.frames = false
+  T.seconds = false
+  T.sounds = {}
   math.randomseed(7)
   T.dirs["/home/u"] = true
   T.dirs["/data"] = true -- plugin data dir parent
@@ -391,12 +396,25 @@ noctalia.string = {
 }
 noctalia.json = json
 noctalia.getenv = function(name)
-  local env = { HOME = "/home/u" }
+  local env = { HOME = "/home/u", XDG_RUNTIME_DIR = "/run/user/1000" }
   return env[name]
 end
 noctalia.expandPath = function(p)
   return (string.gsub(p, "^~", "/home/u"))
 end
+noctalia.pluginDir = function() return "/plugin" end
+noctalia.sound = {
+  load = function(_, _, callback)
+    defer(function() callback(true) end)
+    return true
+  end,
+  play = function(name) table.insert(T.sounds, name) end,
+}
+barWidget = {
+  setGlyph = function(value) T.glyph = value end,
+  setTooltip = function(value) T.tooltip = value end,
+}
+noctalia.togglePanel = function(id) T.toggled = id end
 noctalia.pluginDataDir = function()
   return "/data/plugin", nil
 end
@@ -678,7 +696,8 @@ panel = {
   close = function()
     T.closed = true
   end,
-  setNeedsFrameTick = function() end,
+  setWantsSecondTicks = function(on) T.seconds = on end,
+  setNeedsFrameTick = function(on) T.frames = on end,
 }
 
 function T.walk(node, fn)

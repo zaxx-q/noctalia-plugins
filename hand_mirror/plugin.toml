@@ -1,0 +1,35 @@
+id = "zaxx-q/hand_mirror"
+name = "Hand Mirror"
+version = "1.0.0"
+plugin_api = 40
+author = "zaxx-q"
+license = "MIT"
+dependencies = ["python3", "ffmpeg"]
+tags = ["camera", "utility"]
+icon = "camera"
+description = "Check your camera in a mirrored live preview and take timed snapshots."
+
+[[setting]]
+key = "mirror"
+type = "bool"
+label_key = "settings.mirror"
+default = true
+
+[[setting]]
+key = "directory"
+type = "folder"
+label_key = "settings.directory"
+default = "~/Pictures/Snaps"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 432
+height = 436
+placement = "attached"
+position = "auto"
+open_near_click = true

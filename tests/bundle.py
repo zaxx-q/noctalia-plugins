@@ -9,6 +9,7 @@ import os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.environ.get("PLUGIN_DIR") or os.path.join(HERE, "..", "drift")
+ENTRIES = [name for name in ("service", "panel", "bar") if os.path.isfile(os.path.join(PLUGIN, name + ".luau"))]
 LUAU = os.environ.get("LUAU") or os.path.join(os.environ.get("LUAU_DIR", "/tmp/luau"), "luau")
 REQ = re.compile(r'require\("(\./[^"]+\.luau)"\)')
 
@@ -23,7 +24,8 @@ def rewrite(src, file_rel):
 DEFS = os.path.join(HERE, "..", "noctalia.d.luau")
 UI_FUNCS = {"column": "UiFlexProps", "row": "UiFlexProps", "scroll": "UiScrollProps", "box": "UiBoxProps",
             "label": "UiLabelProps", "glyph": "UiGlyphProps", "image": "UiImageProps",
-            "spacer": "UiSpacerProps", "button": "UiButtonProps", "input": "UiInputProps"}
+            "spacer": "UiSpacerProps", "button": "UiButtonProps", "input": "UiInputProps",
+            "pixelStream": "UiPixelStreamProps", "select": "UiSelectProps", "progress": "UiProgressProps"}
 
 def ui_schema():
     """Allowed prop names per ui.* function, parsed from Noctalia's own type definitions."""
@@ -45,7 +47,7 @@ def read(rel):
 
 def modules():
     out = {}
-    stack = ["service.luau", "panel.luau"]
+    stack = [entry + ".luau" for entry in ENTRIES]
     seen = set(stack)
     while stack:
         rel = stack.pop()
@@ -82,7 +84,7 @@ local function __makeRequire()
 end
 T.module = function(name) return __makeRequire()(name) end
 """)
-    for entry in ("service", "panel"):
+    for entry in ENTRIES:
         # A service's update timer exists before its script runs (see mock.luau).
         prelude = "  T.hostStartService()\n" if entry == "service" else ""
         parts.append("function T.load_%s()\n%s  local __require = __makeRequire()\n%s\nend\n" % (entry, prelude, rewrite(read(entry + ".luau"), entry + ".luau")))

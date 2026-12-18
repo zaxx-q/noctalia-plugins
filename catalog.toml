@@ -2,14 +2,40 @@
 # Noctalia reads this to list the plugins in this source; plugin.toml stays authoritative.
 
 [[plugin]]
+id = "zaxx-q/breathing"
+name = "Breathing"
+version = "1.0.0"
+updated_at = 1797570519
+added_at = 1797570519
+author = "zaxx-q"
+license = "MIT"
+icon = "wind"
+description = "Follow six breathing rhythms with an animated guide and optional chimes."
+plugin_api = 43
+tags = ["timer", "utility"]
+
+[[plugin]]
 id = "zaxx-q/drift"
 name = "Drift"
 version = "1.1.0"
-updated_at = 1796172223
-added_at = 1796172223
+updated_at = 1797067585
+added_at = 1796193850
 author = "zaxx-q"
 license = "MIT"
 icon = "photo"
 description = "Wallhaven wallpapers on a timer, with history, favorites and a lightweight thumbnail browser."
 plugin_api = 43
 tags = ["wallpaper"]
+
+[[plugin]]
+id = "zaxx-q/hand_mirror"
+name = "Hand Mirror"
+version = "1.0.0"
+updated_at = 1797570519
+added_at = 1797570519
+author = "zaxx-q"
+license = "MIT"
+icon = "camera"
+description = "Check your camera in a mirrored live preview and take timed snapshots."
+plugin_api = 40
+tags = ["camera", "utility"]
