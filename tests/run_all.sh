@@ -7,14 +7,21 @@ set -e
 cd "$(dirname "$0")/.."
 LUAU_DIR="${LUAU_DIR:-/tmp/luau}"
 export LUAU_DIR
-settings="$(mktemp)"; echo '{}' > "$settings"; trap 'rm -f "$settings"' EXIT
+settings="$(mktemp)"
+trap 'rm -f "$settings"' EXIT
+printf '{}\n' > "$settings"
 echo "== static analysis"
-out=$("$LUAU_DIR/luau-lsp" analyze --definitions=noctalia.d.luau --settings="$settings" \
-  drift/service.luau drift/panel.luau drift/lib/*.luau 2>&1 | grep -v '^\[INFO\]' || true)
-if [ -n "$out" ]; then echo "$out"; exit 1; fi
+if ! out=$("$LUAU_DIR/luau-lsp" analyze --definitions=noctalia.d.luau --settings="$settings" \
+  drift/service.luau drift/panel.luau drift/lib/*.luau 2>&1); then
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+diagnostics=$(printf '%s\n' "$out" | sed '/^\[INFO\]/d')
+if [ -n "$diagnostics" ]; then
+  printf '%s\n' "$diagnostics" >&2
+  exit 1
+fi
 echo "clean"
 cd tests
 python3 bundle.py unit_test.luau service_test.luau panel_test.luau
-python3 test_catalog.py 2>&1 | tail -4
-python3 test_manifest.py 2>&1 | tail -4
-python3 test_docs.py 2>&1 | tail -4
+python3 -m unittest discover -v

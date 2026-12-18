@@ -14,6 +14,7 @@ local History = require("./lib/history.luau")
 local Store = require("./lib/store.luau")
 local Thumbs = require("./lib/thumbs.luau")
 local Favorites = require("./lib/favorites.luau")
+local BrowserNavigation = require("./lib/browser_navigation.luau")
 
 local STATUS_KEY = "drift.status"
 local CMD_KEY = "drift.cmd"
@@ -33,8 +34,7 @@ local isOpen = false
 
 local tab = "favorites" -- "favorites" | "history"
 local query = ""
-local cursor = 1 -- 1-based index into the filtered list of the active tab
-local confirmId = nil -- favorite id waiting for a second Delete / click
+local navigation = BrowserNavigation.new(COLUMNS, PAGE_SIZE)
 
 local favorites = {}
 local history = History.empty()
@@ -141,10 +141,6 @@ local function buildItems()
   return items
 end
 
-local function pageOf(index)
-  return math.floor((index - 1) / PAGE_SIZE) + 1
-end
-
 -- ── Thumbnails ───────────────────────────────────────────────────────────────
 
 local render
@@ -200,16 +196,14 @@ local function applyItem(item)
 end
 
 local function removeFavorite(id)
-  if confirmId == id then
-    confirmId = nil
+  if navigation.confirmRemoval(id) then
     send("unfavorite", id)
   else
-    confirmId = id
     render()
   end
 end
 
-local function card(item, isCursor)
+local function card(item, isCursor, confirming)
   local width = cardWidth()
   local height = thumbHeight()
   local border = isCursor and "primary" or "outline_variant"
@@ -284,7 +278,6 @@ local function card(item, isCursor)
       end)
     )
   else
-    local confirming = confirmId == id
     table.insert(
       actions,
       iconButton("trash", confirming and tr("ui.confirm_remove") or tr("ui.remove"), function()
@@ -309,15 +302,15 @@ local function emptyMessage()
   return tab == "favorites" and tr("ui.empty_favorites") or tr("ui.empty_history")
 end
 
-local function grid(visible, items)
-  if #items == 0 then
+local function grid(view)
+  if #view.visible == 0 then
     return ui.label({ text = emptyMessage(), color = "on_surface_variant", fontSize = 13 })
   end
   local rows = {}
   local row = {}
-  for i, item in ipairs(visible) do
-    table.insert(row, card(item, item.key == items[cursor].key))
-    if #row == COLUMNS or i == #visible then
+  for i, item in ipairs(view.visible) do
+    table.insert(row, card(item, item.key == view.selected.key, item.id == view.confirmId))
+    if #row == COLUMNS or i == #view.visible then
       -- Pad the last row so its cards keep the same width as the others.
       while #row < COLUMNS do
         table.insert(row, ui.column({ flexGrow = 1 }, {}))
@@ -331,8 +324,7 @@ end
 
 local function setTab(name)
   tab = name
-  cursor = 1
-  confirmId = nil
+  navigation.reset()
   render()
 end
 
@@ -368,8 +360,7 @@ local function header()
       focus = true,
       onChange = function(value)
         query = value
-        cursor = 1
-        confirmId = nil
+        navigation.reset()
         render()
       end,
     }),
@@ -379,19 +370,19 @@ local function header()
   })
 end
 
-local function footer(total, pages)
-  local page = pageOf(cursor)
+local function moveSelection(action, count)
+  navigation.move(action, count)
+  render()
+end
+
+local function footer(total, view)
   return ui.row({ gap = 8, align = "center" }, {
     iconButton("chevron-left", tr("ui.prev_page"), function()
-      cursor = math.max(1, cursor - PAGE_SIZE)
-      confirmId = nil
-      render()
+      moveSelection("page_up", total)
     end),
-    ui.label({ text = tr("ui.page", { page = page, pages = pages, count = total }), fontSize = 12, color = "on_surface_variant" }),
+    ui.label({ text = tr("ui.page", { page = view.page, pages = view.pages, count = total }), fontSize = 12, color = "on_surface_variant" }),
     iconButton("chevron-right", tr("ui.next_page"), function()
-      cursor = math.min(total, cursor + PAGE_SIZE)
-      confirmId = nil
-      render()
+      moveSelection("page_down", total)
     end),
     ui.spacer({ flexGrow = 1 }),
     ui.label({ text = tr("ui.hint"), fontSize = 11, color = "on_surface_variant" }),
@@ -405,23 +396,14 @@ render = function()
     return
   end
   local items = buildItems()
-  if cursor > #items then
-    cursor = math.max(1, #items)
-  end
-  local page = pageOf(cursor)
-  local first = (page - 1) * PAGE_SIZE + 1
-  local visible = {}
-  for i = first, math.min(first + PAGE_SIZE - 1, #items) do
-    table.insert(visible, items[i])
-  end
-  local pages = math.max(1, math.ceil(#items / PAGE_SIZE))
-  requestThumbs(visible)
+  local view = navigation.view(items)
+  requestThumbs(view.visible)
 
-  local cursorKey = items[cursor] ~= nil and ("card:" .. items[cursor].key) or nil
+  local cursorKey = view.selected ~= nil and ("card:" .. view.selected.key) or nil
   panel.render(ui.column({ gap = 12, padding = PANEL_PADDING / 2, align = "stretch" }, {
     header(),
-    ui.scroll({ flexGrow = 1, revealKey = cursorKey }, { grid(visible, items) }),
-    footer(#items, pages),
+    ui.scroll({ flexGrow = 1, revealKey = cursorKey }, { grid(view) }),
+    footer(#items, view),
   }))
 end
 
@@ -431,7 +413,7 @@ function onOpen(_context)
   cfg = Config.load(noctalia.getConfig)
   dirs = Config.dirs(cfg)
   isOpen = true
-  confirmId = nil
+  navigation.cancelRemoval()
   status = noctalia.state.get(STATUS_KEY)
   lastRev = status ~= nil and status.rev or -1
   reload()
@@ -440,7 +422,7 @@ end
 
 function onClose()
   isOpen = false
-  confirmId = nil
+  navigation.cancelRemoval()
 end
 
 noctalia.state.watch(STATUS_KEY, function(value)
@@ -463,51 +445,47 @@ local function isPress(pressed)
   return pressed == true or pressed == "true"
 end
 
-local STEPS = { left = -1, right = 1, up = -COLUMNS, down = COLUMNS }
+local KEY_ACTIONS = {
+  left = "left",
+  right = "right",
+  up = "up",
+  down = "down",
+  tab = "next_item",
+  ["shift+iso_left_tab"] = "previous_item",
+  page_up = "page_up",
+  page_down = "page_down",
+  home = "first_item",
+  ["end"] = "last_item",
+  ["ctrl+tab"] = "switch_tab",
+  ["ctrl+shift+iso_left_tab"] = "switch_tab",
+  ["return"] = "apply",
+  kp_enter = "apply",
+  del = "remove",
+}
 
--- Arrows move the cursor (up/down by a row, crossing pages), Tab and Shift+Tab step
--- through the wallpapers and wrap, Page Up/Down jump a page, Home/End the ends,
--- Ctrl+Tab switches between Favorites and History, Enter applies, and Delete asks to
--- remove a favorite (a second Delete confirms).
 function onKey(chord, pressed, _repeated)
   if not isPress(pressed) or not isOpen then
     return
   end
-  if chord == "ctrl+tab" or chord == "ctrl+shift+iso_left_tab" then
+  local action = KEY_ACTIONS[chord]
+  if action == nil then
+    return
+  end
+  if action == "switch_tab" then
     setTab(tab == "favorites" and "history" or "favorites")
     return
   end
   local items = buildItems()
-  local count = #items
-  if count == 0 then
+  if #items == 0 then
     return
   end
-  local step = STEPS[chord]
-  if step ~= nil then
-    cursor = math.max(1, math.min(count, cursor + step))
-  elseif chord == "tab" then
-    cursor = cursor % count + 1
-  elseif chord == "shift+iso_left_tab" then
-    cursor = (cursor - 2) % count + 1
-  elseif chord == "page_down" then
-    cursor = math.min(count, cursor + PAGE_SIZE)
-  elseif chord == "page_up" then
-    cursor = math.max(1, cursor - PAGE_SIZE)
-  elseif chord == "home" then
-    cursor = 1
-  elseif chord == "end" then
-    cursor = count
-  elseif chord == "return" or chord == "kp_enter" then
-    applyItem(items[cursor])
-    return
-  elseif chord == "del" then
+  if action == "apply" then
+    applyItem(navigation.selected(items))
+  elseif action == "remove" then
     if tab == "favorites" and query == "" then
-      removeFavorite(items[cursor].id)
+      removeFavorite(navigation.selected(items).id)
     end
-    return
   else
-    return
+    moveSelection(action, #items)
   end
-  confirmId = nil
-  render()
 end

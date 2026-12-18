@@ -75,6 +75,15 @@ local function buttonWithText(prefix)
   return nil
 end
 
+local function buttonWithGlyph(glyph)
+  for _, b in ipairs(T.collect("button")) do
+    if b.props.glyph == glyph then
+      return b
+    end
+  end
+  error("button not found: " .. glyph)
+end
+
 local function buttonInCard(card, glyph)
   for _, b in ipairs(card.children[2].children) do
     if b.kind == "button" and b.props.glyph == glyph then
@@ -405,13 +414,7 @@ end)
 T.test("pagination buttons move by a page", function()
   makeFavorites(30, true)
   openPanel()
-  local next
-  for _, b in ipairs(T.collect("button")) do
-    if b.props.glyph == "chevron-right" then
-      next = b
-    end
-  end
-  next.props.onClick()
+  buttonWithGlyph("chevron-right").props.onClick()
   T.eq(cursorCardKey(), "card:f:fav018", "same offset on the next page")
   T.check(string.find(labelTexts(), "Page 2 of 3 · 30 items", 1, true) ~= nil, "label")
 end)
@@ -510,6 +513,21 @@ T.test("the open panel updates live when the service changes something", functio
   T.check(T.renders > renders, "re-rendered by the status change")
   T.eq(#cards(), 1, "new history entry appears")
   T.eq(#T.collect("image"), 1, "with its thumbnail")
+end)
+
+T.test("paging an empty tab keeps the first wallpaper selectable when it arrives", function()
+  standardRoutes()
+  openPanel()
+  buttonWithText("History").props.onClick()
+  buttonWithGlyph("chevron-right").props.onClick()
+  T.check(string.find(labelTexts(), "Page 1 of 1 · 0 items", 1, true) ~= nil, "empty history stays on page one")
+
+  onIpc("rotate", nil)
+  T.flush()
+  T.eq(cursorCardKey(), "card:h:1", "first history entry is selected")
+  key("return")
+  T.eq(lastCmd().name, "apply-history", "Enter restores it")
+  T.eq(lastCmd().arg, "1", "the first history entry")
 end)
 
 T.test("a heart toggled from history shows up on the card after the service responds", function()

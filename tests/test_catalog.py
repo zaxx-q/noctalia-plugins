@@ -84,8 +84,9 @@ class CatalogTests(unittest.TestCase):
         env = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)
-        subprocess.run(["git", "-C", str(self.root), *env, "commit", "-q", "-m", "one", "--date=2020-01-01T00:00:00"], check=True,
-                       env={"GIT_COMMITTER_DATE": "2020-01-01T00:00:00", "PATH": "/usr/bin:/bin"})
+        stamp = "2020-01-01T00:00:00Z"
+        subprocess.run(["git", "-C", str(self.root), *env, "commit", "-q", "-m", "one", f"--date={stamp}"], check=True,
+                       env={"GIT_COMMITTER_DATE": stamp, "PATH": "/usr/bin:/bin"})
         self.run_script()
         row = self.catalog()[0]
         self.assertEqual(row["added_at"], 1577836800)

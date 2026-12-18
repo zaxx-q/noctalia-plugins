@@ -34,12 +34,11 @@ def declared():
 
 def handled():
     src = (PLUGIN / "panel.luau").read_text()
-    body = src[src.index("function onKey("):]
-    chords = set(re.findall(r'chord == "([^"]+)"', body))
-    steps = re.search(r"local STEPS = \{([^}]*)\}", src)
-    if steps:
-        chords |= set(re.findall(r"(\w+)\s*=", steps.group(1)))
-    return chords
+    actions = re.search(r"^local KEY_ACTIONS = \{\n(.*?)^\}", src, re.S | re.M)
+    if actions is None:
+        raise AssertionError("KEY_ACTIONS table not found in panel.luau")
+    chords = re.findall(r'^  (?:\["([^"]+)"\]|(\w+)) = "[^"]+",$', actions.group(1), re.M)
+    return {quoted or bare for quoted, bare in chords}
 
 
 class CaptureKeys(unittest.TestCase):

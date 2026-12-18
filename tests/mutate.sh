@@ -1,58 +1,80 @@
 #!/bin/sh
-# Mutation check: each mutation breaks one guarantee; the named suite MUST fail.
-# usage: mutate.sh   (prints OK when every mutation is caught)
+# Mutation check: each mutation breaks one guarantee; the named suite must report a failure.
+set -e
 cd "$(dirname "$0")"
 ./ensure-defs.sh
-src=../drift
+src="$PWD/../drift"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/tests" "$work/contrib"
+cp bundle.py mock.luau test_docs.py "$work/tests/"
+cp ../noctalia.d.luau "$work/"
+
+echo "== unmodified mutation baseline"
+if ! (
+  export PLUGIN_DIR="$src"
+  python3 "$work/tests/bundle.py" unit_test.luau service_test.luau panel_test.luau &&
+    python3 -m unittest -q test_manifest test_docs
+) > "$work/result" 2>&1; then
+  cat "$work/result" >&2
+  echo "The unmodified mutation baseline must pass." >&2
+  exit 1
+fi
+
 fail=0
-runp() { # like run, but the mutation is a perl -0 substitution (multi-line)
-  name="$1"; suite="$2"; file="$3"; expr="$4"
-  rm -rf /tmp/mut && mkdir -p /tmp/mut && cp -r $src /tmp/mut/drift
-  perl -0pi -e "$expr" "/tmp/mut/drift/$file"
-  if cmp -s "$src/$file" "/tmp/mut/drift/$file"; then echo "  ?? mutation did not change the file: $name"; fail=1; return; fi
-  if PLUGIN_DIR=/tmp/mut/drift python3 bundle.py $suite >/dev/null 2>&1; then
-    echo "  SURVIVED (tests too weak): $name"; fail=1
-  else
+reset_plugin() {
+  rm -rf "$work/drift"
+  cp -R "$src" "$work/drift"
+}
+
+check_mutation() {
+  name="$1"
+  file="$2"
+  shift 2
+  if cmp -s "../$file" "$work/$file"; then
+    echo "  mutation did not change the file: $name" >&2
+    fail=1
+  elif PLUGIN_DIR="$work/drift" "$@" > "$work/result" 2>&1; then
+    echo "  SURVIVED: $name"
+    fail=1
+  elif grep -Eq '^([0-9]+ passed, [1-9][0-9]* failed|FAILED \(failures=[1-9][0-9]*\))$' "$work/result"; then
     echo "  caught: $name"
+  else
+    echo "  no test result for mutation: $name" >&2
+    cat "$work/result" >&2
+    fail=1
   fi
 }
-runpy() { # name file sed-expression: like run, for the Python manifest checks
-  name="$1"; file="$2"; expr="$3"
-  rm -rf /tmp/mut && mkdir -p /tmp/mut && cp -r $src /tmp/mut/drift
-  sed -i "$expr" "/tmp/mut/drift/$file"
-  if cmp -s "$src/$file" "/tmp/mut/drift/$file"; then echo "  ?? mutation did not change the file: $name"; fail=1; return; fi
-  if PLUGIN_DIR=/tmp/mut/drift python3 test_manifest.py >/dev/null 2>&1; then
-    echo "  SURVIVED (tests too weak): $name"; fail=1
-  else
-    echo "  caught: $name"
-  fi
+
+runp() { # name suite file perl-expression
+  reset_plugin
+  perl -0pi -e "$4" "$work/drift/$3"
+  check_mutation "$1" "drift/$3" python3 "$work/tests/bundle.py" "$2"
 }
-rund() { # name file-from-repo-root sed-expression: mutates the whole repo, then runs the docs checks
-  name="$1"; file="$2"; expr="$3"
-  rm -rf /tmp/mutrepo && mkdir -p /tmp/mutrepo && (cd .. && tar --exclude=.git --exclude=tests/out -cf - .) | (cd /tmp/mutrepo && tar xf -)
-  sed -i "$expr" "/tmp/mutrepo/$file"
-  if cmp -s "../$file" "/tmp/mutrepo/$file"; then echo "  ?? mutation did not change the file: $name"; fail=1; return; fi
-  if python3 /tmp/mutrepo/tests/test_docs.py >/dev/null 2>&1; then
-    echo "  SURVIVED (tests too weak): $name"; fail=1
-  else
-    echo "  caught: $name"
-  fi
+
+runpy() { # name file sed-expression, for the Python manifest checks
+  reset_plugin
+  sed -i "$3" "$work/drift/$2"
+  check_mutation "$1" "drift/$2" python3 test_manifest.py
 }
+
+rund() { # name file-from-repo-root sed-expression, for the docs checks
+  reset_plugin
+  cp ../contrib/niri-drift-binds.kdl "$work/contrib/"
+  sed -i "$3" "$work/$2"
+  check_mutation "$1" "$2" python3 "$work/tests/test_docs.py"
+}
+
 run() { # name suite file sed-expression
-  rm -rf /tmp/mut && mkdir -p /tmp/mut && cp -r $src /tmp/mut/drift
-  sed -i "$4" "/tmp/mut/drift/$3"
-  if cmp -s "$src/$3" "/tmp/mut/drift/$3"; then echo "  ?? mutation did not change the file: $1"; fail=1; return; fi
-  if PLUGIN_DIR=/tmp/mut/drift python3 bundle.py $2 >/dev/null 2>&1; then
-    echo "  SURVIVED (tests too weak): $1"; fail=1
-  else
-    echo "  caught: $1"
-  fi
+  reset_plugin
+  sed -i "$4" "$work/drift/$3"
+  check_mutation "$1" "drift/$3" python3 "$work/tests/bundle.py" "$2"
 }
 run "panel draws the full-size file instead of the thumbnail" panel_test.luau panel.luau 's|path = Thumbs.path(dirs.thumbs, item.id),|path = item.source,|'
-run "panel fetches thumbnails for every item, not just the visible page" panel_test.luau panel.luau 's|requestThumbs(visible)|requestThumbs(items)|'
+runp "opening the panel eagerly fetches thumbnails for every item" panel_test.luau panel.luau 's/  reload\(\)\n  render\(\)\nend\n\nfunction onClose/  reload()\n  requestThumbs(buildItems())\n  render()\nend\n\nfunction onClose/'
 run "thumbnail download falls back to the FULL image URL" panel_test.luau lib/thumbs.luau 's|local url = job.urls\[index\]|local url = job.urls[index] or (job.source and "https://w.wallhaven.cc/full/x/y.jpg")|'
 run "ImageMagick fallback loses the shrink-on-load hint" panel_test.luau lib/thumbs.luau 's|"-define",|"-set",|'
-run "Delete removes a favorite without confirmation" panel_test.luau panel.luau 's|if confirmId == id then|if true then|'
+run "Delete removes a favorite without confirmation" panel_test.luau lib/browser_navigation.luau 's|if confirmId == id then|if true then|'
 run "Delete works while typing a filter" panel_test.luau panel.luau 's|if tab == "favorites" and query == "" then|if tab == "favorites" then|'
 # The three isOpen guards are redundant on purpose, so only removing all of them is observable.
 run "a closed panel renders (all isOpen guards removed)" panel_test.luau panel.luau 's|if not isOpen or cfg == nil then|if cfg == nil then|;s|if not isOpen or type(value) ~= "table" then|if type(value) ~= "table" then|;s|            if isOpen then|            if true then|'
@@ -82,12 +104,12 @@ run "an interval of 0 minutes turns auto rotate off instead of being raised to 1
 # ── keyboard (the host passes booleans; Tab and friends) ──
 run "onKey only understands the string \"true\" (the original bug: a dead keyboard)" panel_test.luau panel.luau 's|return pressed == true or pressed == "true"|return pressed == "true"|'
 run "key releases move the cursor too" panel_test.luau panel.luau 's|return pressed == true or pressed == "true"|return pressed ~= nil|'
-run "Tab stops at the last wallpaper instead of wrapping" panel_test.luau panel.luau 's|cursor = cursor % count + 1|cursor = math.min(count, cursor + 1)|'
-run "Shift+Tab stops at the first wallpaper instead of wrapping" panel_test.luau panel.luau 's|cursor = (cursor - 2) % count + 1|cursor = math.max(1, cursor - 1)|'
-run "Page Down moves a row instead of a page" panel_test.luau panel.luau 's|cursor = math.min(count, cursor + PAGE_SIZE)|cursor = math.min(count, cursor + COLUMNS)|'
-run "Ctrl+Tab is ignored" panel_test.luau panel.luau 's|if chord == "ctrl+tab" or chord == "ctrl+shift+iso_left_tab" then|if false then|'
-run "numpad Enter does nothing" panel_test.luau panel.luau 's|elseif chord == "return" or chord == "kp_enter" then|elseif chord == "return" then|'
-run "the handler listens for Shift+Tab under a name the host never delivers" panel_test.luau panel.luau 's|chord == "shift+iso_left_tab"|chord == "shift+tab"|'
+run "Tab stops at the last wallpaper instead of wrapping" panel_test.luau lib/browser_navigation.luau 's|cursor = cursor % last + 1|cursor = math.min(last, cursor + 1)|'
+run "Shift+Tab stops at the first wallpaper instead of wrapping" panel_test.luau lib/browser_navigation.luau 's|cursor = (cursor - 2) % last + 1|cursor = math.max(1, cursor - 1)|'
+run "Page Down moves a row instead of a page" panel_test.luau lib/browser_navigation.luau 's|page_down = pageSize,|page_down = columns,|'
+run "Ctrl+Tab is ignored" panel_test.luau panel.luau '/\["ctrl+tab"\] = "switch_tab",/d'
+run "numpad Enter does nothing" panel_test.luau panel.luau '/kp_enter = "apply",/d'
+run "the handler listens for Shift+Tab under a name the host never delivers" panel_test.luau panel.luau 's|"shift+iso_left_tab"|"shift+tab"|'
 runpy "a handled chord is dropped from capture_keys" plugin.toml 's|"return", "kp_enter", "del",|"return", "del",|'
 runpy "capture_keys declares a spelling the host rejects" plugin.toml 's|"page_up", "page_down"|"pageup", "page_down"|'
 run "the interval is not nudged, so the host keeps a stale countdown" service_test.luau service.luau 's|if waitMs == lastWakeMs then|if false then|'
@@ -97,6 +119,9 @@ rund "a keybind spawns a mistyped command" contrib/niri-drift-binds.kdl 's|"all"
 rund "a keybind targets the wrong plugin id" contrib/niri-drift-binds.kdl '/Wallpaper: next"/s|zaxx-q/drift:service|zaxx-q/driftt:service|'
 rund "the browser bind targets a panel that does not exist" contrib/niri-drift-binds.kdl 's|zaxx-q/drift:browser|zaxx-q/drift:browse|'
 rund "two binds share a chord" contrib/niri-drift-binds.kdl 's|Mod+Alt+Shift+BackSlash   hotkey|Mod+Alt+BackSlash         hotkey|'
+# Markdown backticks are literal in these expressions.
+# shellcheck disable=SC2016
 rund "the README lists a command the service does not have" drift/README.md 's|`apply-favorite`|`apply-favorites`|'
+# shellcheck disable=SC2016
 rund "the README forgets a command" drift/README.md '/^| `prune`/d'
 exit $fail
